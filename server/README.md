@@ -27,6 +27,23 @@ The iOS Simulator reaches `http://localhost:8787` directly. A physical
 device needs the Mac's LAN IP — set `EXPO_PUBLIC_API_BASE_URL` when starting
 Expo.
 
+## Deploy
+
+The `Dockerfile` runs on any container host (Render, Railway, Fly.io…) —
+point it at the `server/` directory. The host's `PORT` variable is used
+automatically. Set these environment variables there instead of a `.env`:
+
+- `OPENAI_API_KEY` (required), optionally `OPENAI_MODEL` and `UMMAHAPI_KEY`
+- `CORS_ORIGINS` — e.g. `["https://your-site.example"]`; the mobile app
+  itself doesn't need CORS
+
+Keep a single instance: the reference-cache locks live in memory. Mount a
+persistent disk at `/app/reference_features` and `/app/audio_clips` if you
+can — without one the caches rebuild after every deploy (slower first
+analyses, same results).
+
+Build the app against it with `EXPO_PUBLIC_API_BASE_URL=https://your-server`.
+
 ## Prewarm popular references
 
 ```bash

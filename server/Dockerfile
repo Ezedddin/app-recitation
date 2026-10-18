@@ -1,0 +1,27 @@
+FROM python:3.13-slim
+
+# ffmpeg converts uploads and cuts mp3quran clips; libsndfile backs soundfile.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    NUMBA_CACHE_DIR=/tmp/numba \
+    PORT=8787
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+RUN useradd --create-home appuser \
+    && mkdir -p reference_features audio_clips \
+    && chown -R appuser /app
+USER appuser
+
+EXPOSE 8787
+# One worker: the reference-cache locks are per process. --proxy-headers lets
+# request.base_url be https:// behind the host's proxy, which matters because
+# clip URLs handed to the app are built from it.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
