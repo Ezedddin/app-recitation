@@ -34,6 +34,22 @@ class Settings(BaseSettings):
     # Ayah clips cut from mp3quran full-surah audio (see mp3quran_clip_source.py).
     audio_clip_dir: Path = SERVER_ROOT / "audio_clips"
 
+    # Usage limits (see services/usage_limits.py). The secret key is RevenueCat's
+    # v1 secret API key — without it nobody counts as subscribed.
+    usage_limits_enabled: bool = True
+    revenuecat_secret_key: str | None = None
+    revenuecat_entitlement: str = "premium"
+    free_ayahs_per_day: int = 1
+    # Abuse caps: free attempts on the free ayah, free analyses from one IP
+    # (catches reinstall-for-a-new-ID), and fair use for subscribers.
+    free_attempts_per_day: int = 30
+    onboarding_free_analyses: int = 3
+    free_analyses_per_ip_per_day: int = 100
+    paid_analyses_per_day: int = 300
+    usage_timezone: str = "Europe/Amsterdam"
+    # Usage counts live here — put it on a persistent disk in production.
+    data_dir: Path = SERVER_ROOT / "data"
+
     cors_origins: list[str] = ["*"]
 
 

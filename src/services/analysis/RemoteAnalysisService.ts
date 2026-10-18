@@ -22,6 +22,9 @@ export class RemoteAnalysisService implements AnalysisService {
     if (request.ayahNumberEnd) {
       form.append('ayahNumberEnd', String(request.ayahNumberEnd));
     }
+    if (request.purpose) {
+      form.append('purpose', request.purpose);
+    }
 
     return postForm<RecitationAnalysis>('/api/v1/analyze', form);
   }

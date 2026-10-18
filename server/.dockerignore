@@ -7,3 +7,4 @@ __pycache__/
 reference_features/
 audio_clips/
 tests/
+data/

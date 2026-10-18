@@ -34,13 +34,28 @@ point it at the `server/` directory. The host's `PORT` variable is used
 automatically. Set these environment variables there instead of a `.env`:
 
 - `OPENAI_API_KEY` (required), optionally `OPENAI_MODEL` and `UMMAHAPI_KEY`
+- `REVENUECAT_SECRET_KEY` — without it nobody counts as subscribed, so
+  everyone gets the free daily limit
 - `CORS_ORIGINS` — e.g. `["https://your-site.example"]`; the mobile app
   itself doesn't need CORS
 
-Keep a single instance: the reference-cache locks live in memory. Mount a
-persistent disk at `/app/reference_features` and `/app/audio_clips` if you
-can — without one the caches rebuild after every deploy (slower first
-analyses, same results).
+Keep a single instance: the reference-cache locks and the usage database
+live on that one machine. Mount a persistent disk at `/app/data` — it holds
+the free-usage counts, and without it every deploy resets them. Do the same
+for `/app/reference_features` and `/app/audio_clips` if you can (otherwise
+the caches rebuild after every deploy: slower first analyses, same results).
+
+## Usage limits
+
+`POST /api/v1/analyze` needs an `X-User-Id` header (the app's anonymous
+UUID, also its RevenueCat app user ID). Free users get one ayah per day with
+unlimited attempts on it (capped by `FREE_ATTEMPTS_PER_DAY`) and the three
+onboarding ayat once; flows over several ayat need a subscription.
+Subscribers (RevenueCat entitlement `premium`) are unlimited apart from the
+`PAID_ANALYSES_PER_DAY` fair-use cap. Out of quota → `402` with
+`detail.code = "limit_reached"`, which makes the app open the paywall. Failed
+analyses don't use quota. Set `USAGE_LIMITS_ENABLED=false` to switch it off
+locally.
 
 Build the app against it with `EXPO_PUBLIC_API_BASE_URL=https://your-server`.
 

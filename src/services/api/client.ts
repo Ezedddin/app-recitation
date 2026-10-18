@@ -1,3 +1,5 @@
+import { getUserId } from '@/services/user/userId';
+
 /**
  * Thin HTTP client for our own FastAPI backend (see /server). This is the
  * ANALYSIS backend — it in turn talks to UmmahAPI for Quran data/reference
@@ -15,6 +17,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status?: number,
+    /** Machine-readable reason from the backend, e.g. "limit_reached". */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -25,14 +29,17 @@ function baseUrl(): string {
   return process.env.EXPO_PUBLIC_API_BASE_URL ?? DEFAULT_BASE_URL;
 }
 
-async function parseErrorDetail(response: Response): Promise<string> {
+async function toApiError(response: Response): Promise<ApiError> {
   try {
     const body = await response.json();
-    if (typeof body?.detail === 'string') return body.detail;
+    if (typeof body?.detail === 'string') return new ApiError(body.detail, response.status);
+    if (typeof body?.detail?.message === 'string') {
+      return new ApiError(body.detail.message, response.status, body.detail.code);
+    }
   } catch {
     // response wasn't JSON — fall through to the generic message
   }
-  return `Request failed with status ${response.status}`;
+  return new ApiError(`Request failed with status ${response.status}`, response.status);
 }
 
 export async function getJSON<T>(path: string): Promise<T> {
@@ -43,7 +50,7 @@ export async function getJSON<T>(path: string): Promise<T> {
     throw new ApiError(error instanceof Error ? error.message : 'Network request failed');
   }
   if (!response.ok) {
-    throw new ApiError(await parseErrorDetail(response), response.status);
+    throw await toApiError(response);
   }
   return response.json();
 }
@@ -51,12 +58,16 @@ export async function getJSON<T>(path: string): Promise<T> {
 export async function postForm<T>(path: string, form: FormData): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl()}${path}`, { method: 'POST', body: form });
+    response = await fetch(`${baseUrl()}${path}`, {
+      method: 'POST',
+      body: form,
+      headers: { 'X-User-Id': await getUserId() },
+    });
   } catch (error) {
     throw new ApiError(error instanceof Error ? error.message : 'Network request failed');
   }
   if (!response.ok) {
-    throw new ApiError(await parseErrorDetail(response), response.status);
+    throw await toApiError(response);
   }
   return response.json();
 }

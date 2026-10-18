@@ -22,4 +22,6 @@ export interface RecitationAnalysisRequest {
   attemptNumber: number;
   /** When set (and greater than `ayahNumber`), analyzes one continuous recitation spanning this ayah range — the "flowing recitation" mode. */
   ayahNumberEnd?: number;
+  /** "onboarding" draws on the backend's one-time free onboarding allowance instead of the free daily ayah. */
+  purpose?: 'onboarding';
 }

@@ -41,6 +41,8 @@ const PRIVACY: LegalDocument = {
       bullets: [
         'Your voice recordings — only when you tap record and send a recitation for analysis.',
         'Which surah, ayah and reciter you practised, and your attempt number.',
+        'A random app ID that the app creates on first launch. It is not linked to your name or Apple/Google account; we use it to count your free daily ayah and to know whether you have a subscription.',
+        'How many analyses each app ID and IP address used per day, to enforce the free limit and prevent abuse.',
         'Technical data that every internet request carries, such as your IP address, kept in our server logs.',
       ],
       paragraphs: [
@@ -69,13 +71,13 @@ const PRIVACY: LegalDocument = {
     {
       heading: 'Purchases',
       paragraphs: [
-        'Subscriptions and purchases are handled by Apple (App Store) or Google (Google Play). We never see your payment details. We only receive confirmation of whether you have an active subscription.',
+        'Subscriptions are paid through Apple (App Store) or Google (Google Play). We never see your payment details. RevenueCat manages the subscription status for us: it receives your random app ID and the purchase receipt from the store, and tells our server whether your subscription is active.',
       ],
     },
     {
       heading: 'Legal basis',
       paragraphs: [
-        'We process your recording because you ask us to analyse it — this is necessary to provide the service you request (Article 6(1)(b) GDPR). Server logs are kept for our legitimate interest in keeping the service secure and working (Article 6(1)(f) GDPR).',
+        'We process your recording because you ask us to analyse it — this is necessary to provide the service you request (Article 6(1)(b) GDPR). Usage counts and server logs are kept for our legitimate interest in enforcing the free limit and keeping the service secure and working (Article 6(1)(f) GDPR).',
       ],
     },
     {
@@ -84,6 +86,7 @@ const PRIVACY: LegalDocument = {
         'OpenAI — to generate your score and feedback.',
         'Our hosting provider — which runs the analysis server.',
         'Apple or Google — for purchases.',
+        'RevenueCat — to manage subscription status.',
       ],
       paragraphs: [
         'Some of these providers are based in the United States. Transfers are covered by the EU–US Data Privacy Framework or the European Commission\'s standard contractual clauses. We never sell your data.',
@@ -94,13 +97,16 @@ const PRIVACY: LegalDocument = {
       bullets: [
         'Recordings on our server: deleted right after the analysis.',
         'Server logs: at most 30 days.',
+        'Daily usage counts: at most 30 days.',
+        'Whether your app ID has used the free introduction: as long as the service exists, so it can only be used once.',
+        'Subscription status at RevenueCat: as long as you have a subscription, and as required by tax and accounting law afterwards.',
         'Data on your phone: until you delete the app.',
       ],
     },
     {
       heading: 'Your rights',
       paragraphs: [
-        `You have the right to access, correct or delete your personal data, to object to or restrict its processing, and to data portability. Because we do not keep your recordings or create an account for you, we usually hold no data that can be linked to you. To exercise your rights, email ${contactEmail}. You can also complain to your data protection authority — in ${country} that is the Autoriteit Persoonsgegevens.`,
+        `You have the right to access, correct or delete your personal data, to object to or restrict its processing, and to data portability. Because we do not keep your recordings or create an account for you, we can only find your data through your app ID — include it when you contact us (it is shown at the bottom of the Profile screen). To exercise your rights, email ${contactEmail}. You can also complain to your data protection authority — in ${country} that is the Autoriteit Persoonsgegevens.`,
       ],
     },
     {
@@ -138,8 +144,9 @@ const TERMS: LegalDocument = {
     {
       heading: 'Free use and subscription',
       bullets: [
-        'Without a subscription you can analyse a limited number of recitations per day, as shown in the app.',
-        'A subscription gives unlimited analyses for as long as it is active. The price and billing period are shown before you buy.',
+        'Without a subscription you can analyse one ayah per day, as often as you like (within a fair-use limit), plus the three ayat of the introduction once.',
+        'Flowing recitation over several ayat is part of the subscription.',
+        'A subscription gives unlimited analyses for as long as it is active, subject to a generous fair-use limit that protects the service against automated misuse. The price and billing period are shown before you buy.',
         'Subscriptions renew automatically unless you cancel at least 24 hours before the end of the current period. You can cancel in your App Store or Google Play account settings.',
         'Payments, refunds and cancellations are handled by Apple or Google under their terms.',
       ],

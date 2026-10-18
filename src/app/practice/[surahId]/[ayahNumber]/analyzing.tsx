@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState, ScreenContainer } from '@/components/ui';
 import { Colors, Spacing, Typography } from '@/constants';
-import { analysisService } from '@/services/analysis';
+import { analysisService, LimitReachedError } from '@/services/analysis';
 import { useAppStore } from '@/stores/useAppStore';
 
 export default function AnalyzingScreen() {
@@ -18,6 +18,7 @@ export default function AnalyzingScreen() {
   const addAttempt = useAppStore((state) => state.addAttempt);
   const [failed, setFailed] = useState(false);
   const [failureDetail, setFailureDetail] = useState<string | null>(null);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const navigatedRef = useRef(false);
 
   useEffect(() => {
@@ -51,6 +52,10 @@ export default function AnalyzingScreen() {
       })
       .catch((error: unknown) => {
         if (cancelled) return;
+        if (error instanceof LimitReachedError) {
+          setLimitMessage(error.message);
+          return;
+        }
         setFailed(true);
         setFailureDetail(error instanceof Error ? error.message : null);
       });
@@ -59,6 +64,20 @@ export default function AnalyzingScreen() {
       cancelled = true;
     };
   }, [surahId, ayahNumber, recordingUri, attemptNumber, durationMillis, addAttempt]);
+
+  if (limitMessage) {
+    return (
+      <ScreenContainer>
+        <EmptyState
+          icon="lock-closed-outline"
+          title="Daily limit reached"
+          message={limitMessage}
+          actionLabel="Back"
+          onAction={() => (router.canGoBack() ? router.back() : router.replace(`/practice/${surahId}/${ayahNumber}`))}
+        />
+      </ScreenContainer>
+    );
+  }
 
   if (failed) {
     return (

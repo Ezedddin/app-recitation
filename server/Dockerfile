@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 RUN useradd --create-home appuser \
-    && mkdir -p reference_features audio_clips \
+    && mkdir -p reference_features audio_clips data \
     && chown -R appuser /app
 USER appuser
 

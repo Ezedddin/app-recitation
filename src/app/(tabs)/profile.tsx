@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenContainer, SectionHeader } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
 import { useAsync } from '@/hooks/useAsync';
+import { isPremium, presentPaywall, presentSubscriptionManagement } from '@/services/purchases';
 import { reciterService } from '@/services/reciters';
+import { getUserId } from '@/services/user/userId';
 import { useAppStore } from '@/stores/useAppStore';
 
 const SETTINGS_ROWS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
@@ -13,7 +16,6 @@ const SETTINGS_ROWS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] =
   { icon: 'volume-medium-outline', label: 'Audio settings' },
   { icon: 'speedometer-outline', label: 'Playback speed' },
   { icon: 'notifications-outline', label: 'Notifications' },
-  { icon: 'sparkles-outline', label: 'Subscription' },
   { icon: 'person-circle-outline', label: 'Account' },
 ];
 
@@ -24,6 +26,18 @@ const LEGAL_ROWS = [
 
 export default function ProfileScreen() {
   const selectedReciterId = useAppStore((state) => state.selectedReciterId);
+  const [subscriptionVersion, setSubscriptionVersion] = useState(0);
+  const { data: premium } = useAsync(() => isPremium(), [subscriptionVersion]);
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
+
+  const openSubscription = () => {
+    setSubscriptionError(null);
+    (premium ? presentSubscriptionManagement() : presentPaywall())
+      .catch((error: unknown) => setSubscriptionError(error instanceof Error ? error.message : String(error)))
+      .finally(() => setSubscriptionVersion((v) => v + 1));
+  };
+
+  const { data: userId } = useAsync(() => getUserId(), []);
   const { data: reciter } = useAsync(
     () => (selectedReciterId ? reciterService.getById(selectedReciterId) : Promise.resolve(undefined)),
     [selectedReciterId],
@@ -68,6 +82,19 @@ export default function ProfileScreen() {
         <Ionicons name="chevron-forward" size={18} color={Colors.secondaryText} />
       </Pressable>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Subscription"
+        onPress={openSubscription}
+        style={styles.reciterRow}>
+        <View style={styles.reciterInfo}>
+          <Text style={styles.reciterLabel}>Subscription</Text>
+          <Text style={styles.reciterName}>{premium ? 'Premium — unlimited' : 'Free — 1 ayah per day'}</Text>
+          {subscriptionError ? <Text style={styles.errorText}>{subscriptionError}</Text> : null}
+        </View>
+        <Text style={styles.changeLabel}>{premium ? 'Manage' : 'Upgrade'}</Text>
+      </Pressable>
+
       <SectionHeader title="Settings" />
       <View style={styles.settingsList}>
         {SETTINGS_ROWS.map((row) => (
@@ -93,6 +120,12 @@ export default function ProfileScreen() {
           </Pressable>
         ))}
       </View>
+
+      {userId ? (
+        <Text selectable style={styles.appId}>
+          App ID: {userId}
+        </Text>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -152,6 +185,10 @@ const styles = StyleSheet.create({
     ...Typography.bodyEmphasis,
     color: Colors.text,
   },
+  errorText: {
+    ...Typography.footnote,
+    color: Colors.feedbackCaution,
+  },
   changeLabel: {
     ...Typography.subhead,
     color: Colors.primary,
@@ -160,6 +197,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     overflow: 'hidden',
+  },
+  appId: {
+    ...Typography.caption,
+    color: Colors.tertiaryText,
+    textAlign: 'center',
+    marginTop: Spacing.md,
   },
   legalList: {
     marginTop: Spacing.lg,

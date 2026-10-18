@@ -7,7 +7,7 @@ import { QuranText } from '@/components/quran';
 import { EmptyState, ScreenContainer } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
 import { useRecitationRecorder } from '@/hooks/useRecitationRecorder';
-import { analysisService } from '@/services/analysis';
+import { analysisService, LimitReachedError } from '@/services/analysis';
 import { quranService } from '@/services/quran';
 import { useAppStore } from '@/stores/useAppStore';
 import { VOICE_DISCOVERY_RECITER_ID } from '@/utils/voiceProfile';
@@ -56,6 +56,7 @@ export default function DiscoverVoiceScreen() {
         reciterId: VOICE_DISCOVERY_RECITER_ID,
         recordingUri: recorder.uri,
         attemptNumber: 1,
+        purpose: 'onboarding',
       })
       .then((analysis) => {
         addVoiceDiscoveryAnalysis(analysis);
@@ -68,7 +69,9 @@ export default function DiscoverVoiceScreen() {
       })
       .catch((err: unknown) =>
         setError(
-          `Something went wrong analyzing that recording. ${err instanceof Error ? err.message : 'Please try again.'}`,
+          err instanceof LimitReachedError
+            ? err.message
+            : `Something went wrong analyzing that recording. ${err instanceof Error ? err.message : 'Please try again.'}`,
         ),
       )
       .finally(() => setIsAnalyzing(false));
