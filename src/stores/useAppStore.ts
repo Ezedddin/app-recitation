@@ -13,6 +13,8 @@ interface AppState {
   attempts: PracticeAttempt[];
   /** The onboarding "discover your voice" baseline readings — kept so the profile can be revisited later. */
   voiceDiscoveryAnalyses: RecitationAnalysis[];
+  /** When the user allowed sending recordings to OpenAI — null means no permission, so nothing is uploaded. */
+  aiConsentAt: string | null;
 
   completeOnboarding: () => void;
   selectReciter: (reciterId: string) => void;
@@ -20,11 +22,19 @@ interface AppState {
   addAttempt: (attempt: PracticeAttempt) => void;
   addVoiceDiscoveryAnalysis: (analysis: RecitationAnalysis) => void;
   clearVoiceDiscoveryAnalyses: () => void;
+  giveAiConsent: () => void;
+  withdrawAiConsent: () => void;
 }
 
 type PersistedState = Pick<
   AppState,
-  'onboardingCompleted' | 'selectedReciterId' | 'lastSurahId' | 'lastAyahNumber' | 'attempts' | 'voiceDiscoveryAnalyses'
+  | 'onboardingCompleted'
+  | 'selectedReciterId'
+  | 'lastSurahId'
+  | 'lastAyahNumber'
+  | 'attempts'
+  | 'voiceDiscoveryAnalyses'
+  | 'aiConsentAt'
 >;
 
 interface V0Analysis extends Omit<RecitationAnalysis, 'feedback'> {
@@ -64,6 +74,7 @@ export const useAppStore = create<AppState>()(
       lastAyahNumber: null,
       attempts: [],
       voiceDiscoveryAnalyses: [],
+      aiConsentAt: null,
 
       completeOnboarding: () => set({ onboardingCompleted: true }),
       selectReciter: (reciterId) => set({ selectedReciterId: reciterId }),
@@ -72,6 +83,8 @@ export const useAppStore = create<AppState>()(
       addVoiceDiscoveryAnalysis: (analysis) =>
         set((state) => ({ voiceDiscoveryAnalyses: [...state.voiceDiscoveryAnalyses, analysis] })),
       clearVoiceDiscoveryAnalyses: () => set({ voiceDiscoveryAnalyses: [] }),
+      giveAiConsent: () => set({ aiConsentAt: new Date().toISOString() }),
+      withdrawAiConsent: () => set({ aiConsentAt: null }),
     }),
     {
       name: 'app-recitatie-store',
@@ -97,6 +110,7 @@ export const useAppStore = create<AppState>()(
         lastAyahNumber: state.lastAyahNumber,
         attempts: state.attempts,
         voiceDiscoveryAnalyses: state.voiceDiscoveryAnalyses,
+        aiConsentAt: state.aiConsentAt,
       }),
       onRehydrateStorage: () => () => {
         useAppStore.setState({ hasHydrated: true });

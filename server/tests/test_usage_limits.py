@@ -12,6 +12,7 @@ _LIMITS = UsageLimits(
     free_attempts_per_day=30,
     onboarding_free_analyses=3,
     free_analyses_per_ip_per_day=100,
+    free_analyses_total_per_day=1000,
     paid_analyses_per_day=300,
     timezone="Europe/Amsterdam",
 )

@@ -1,9 +1,12 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
 from app.dependencies import get_clip_source
 from app.providers.mp3quran_clip_source import ClipUnavailableError, Mp3QuranClipSource
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["audio"])
 
 
@@ -21,5 +24,6 @@ async def get_ayah_clip(
     try:
         path = await clip_source.get_clip(reciter_id, surah_number, ayah_number)
     except ClipUnavailableError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        logger.error("Clip unavailable: %s", error)
+        raise HTTPException(status_code=502, detail="This audio is unavailable right now. Please try again later.") from error
     return FileResponse(path, media_type="audio/mpeg")

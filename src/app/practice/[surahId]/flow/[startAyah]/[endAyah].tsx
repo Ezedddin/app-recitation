@@ -8,7 +8,7 @@ import { BackHeader, ScreenContainer } from '@/components/ui';
 import { Colors, Spacing, Typography } from '@/constants';
 import { useAsync } from '@/hooks/useAsync';
 import { useRecitationRecorder } from '@/hooks/useRecitationRecorder';
-import { analysisService, LimitReachedError } from '@/services/analysis';
+import { analysisService } from '@/services/analysis';
 import { quranService } from '@/services/quran';
 import { flowAttemptsFor, useAppStore } from '@/stores/useAppStore';
 
@@ -73,11 +73,7 @@ export default function FlowPracticeScreen() {
         });
       })
       .catch((err: unknown) =>
-        setError(
-          err instanceof LimitReachedError
-            ? err.message
-            : `Something went wrong analyzing that recording. ${err instanceof Error ? err.message : ''}`,
-        ),
+        setError(err instanceof Error ? err.message : 'Something went wrong analyzing that recording. Please try again.'),
       )
       .finally(() => setIsAnalyzing(false));
   };

@@ -21,7 +21,7 @@ export default function WelcomeScreen() {
         </View>
       </View>
 
-      <PrimaryButton label="Begin" onPress={() => router.push('/onboarding/discover-voice')} />
+      <PrimaryButton label="Begin" onPress={() => router.push({ pathname: '/ai-consent', params: { next: 'onboarding' } })} />
       <Text style={styles.consent}>
         By continuing you agree to our{' '}
         <Text
@@ -37,7 +37,7 @@ export default function WelcomeScreen() {
           onPress={() => router.push({ pathname: '/legal/[document]', params: { document: 'privacy' } })}>
           Privacy Policy
         </Text>
-        . Your recordings are analysed by AI and deleted from our server afterwards.
+        . We ask your permission before AI listens to a recording.
       </Text>
     </ScreenContainer>
   );

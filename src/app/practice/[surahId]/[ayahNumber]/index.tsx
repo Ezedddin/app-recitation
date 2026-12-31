@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AudioPlayer, RecitationRecorderPanel } from '@/components/audio';
 import { QuranText } from '@/components/quran';
@@ -76,7 +76,7 @@ export default function PracticeScreen() {
     <ScreenContainer edges={['top', 'bottom']}>
       <BackHeader title={surah.transliteratedName} subtitle={`Ayah ${ayah.number}`} />
 
-      <View style={styles.body}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
         <QuranText size="display" style={styles.ayahText}>
           {ayah.arabicText}
         </QuranText>
@@ -92,7 +92,7 @@ export default function PracticeScreen() {
         <View style={styles.divider} />
 
         <RecitationRecorderPanel recorder={recorder} onAnalyze={goToAnalysis} />
-      </View>
+      </ScrollView>
     </ScreenContainer>
   );
 }
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
   },
   body: {
-    flex: 1,
+    flexGrow: 1,
     gap: Spacing.lg,
   },
   ayahText: {

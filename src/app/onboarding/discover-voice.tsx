@@ -7,7 +7,7 @@ import { QuranText } from '@/components/quran';
 import { EmptyState, ScreenContainer } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
 import { useRecitationRecorder } from '@/hooks/useRecitationRecorder';
-import { analysisService, LimitReachedError } from '@/services/analysis';
+import { analysisService } from '@/services/analysis';
 import { quranService } from '@/services/quran';
 import { useAppStore } from '@/stores/useAppStore';
 import { VOICE_DISCOVERY_RECITER_ID } from '@/utils/voiceProfile';
@@ -68,11 +68,7 @@ export default function DiscoverVoiceScreen() {
         }
       })
       .catch((err: unknown) =>
-        setError(
-          err instanceof LimitReachedError
-            ? err.message
-            : `Something went wrong analyzing that recording. ${err instanceof Error ? err.message : 'Please try again.'}`,
-        ),
+        setError(err instanceof Error ? err.message : 'Something went wrong analyzing that recording. Please try again.'),
       )
       .finally(() => setIsAnalyzing(false));
   };

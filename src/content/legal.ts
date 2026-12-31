@@ -11,7 +11,7 @@ export const LEGAL_DETAILS = {
   owner: '[YOUR NAME OR COMPANY]',
   contactEmail: '[CONTACT EMAIL]',
   country: 'the Netherlands',
-  lastUpdated: '18 October 2026',
+  lastUpdated: '31 December 2026',
 };
 
 export type LegalDocumentId = 'privacy' | 'terms';
@@ -39,7 +39,7 @@ const PRIVACY: LegalDocument = {
     {
       heading: 'What we collect',
       bullets: [
-        'Your voice recordings — only when you tap record and send a recitation for analysis.',
+        'Your voice recordings — only after you gave permission for AI feedback, and only when you send a recitation for analysis.',
         'Which surah, ayah and reciter you practised, and your attempt number.',
         'A random app ID that the app creates on first launch. It is not linked to your name or Apple/Google account; we use it to count your free daily ayah and to know whether you have a subscription.',
         'How many analyses each app ID and IP address used per day, to enforce the free limit and prevent abuse.',
@@ -77,7 +77,7 @@ const PRIVACY: LegalDocument = {
     {
       heading: 'Legal basis',
       paragraphs: [
-        'We process your recording because you ask us to analyse it — this is necessary to provide the service you request (Article 6(1)(b) GDPR). Usage counts and server logs are kept for our legitimate interest in enforcing the free limit and keeping the service secure and working (Article 6(1)(f) GDPR).',
+        'We process your recording, and share it with OpenAI, only with your explicit consent (Article 6(1)(a) GDPR). Because a Quran recitation can reveal your religious beliefs, that consent also covers this special category of data (Article 9(2)(a) GDPR). You can withdraw it at any time in the app under Profile → AI feedback; this does not affect analyses that were already done. Without consent you can still read and listen. Usage counts and server logs are kept for our legitimate interest in enforcing the free limit and keeping the service secure and working (Article 6(1)(f) GDPR).',
       ],
     },
     {

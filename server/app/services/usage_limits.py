@@ -13,6 +13,8 @@ _FREE_AYAH_USED = f"You've used today's free ayah. {_SUBSCRIBE}"
 _FREE_ATTEMPTS_USED = f"You've used today's free attempts. {_SUBSCRIBE}"
 _NETWORK_LIMIT = f"Too many free analyses from this network today. {_SUBSCRIBE}"
 
+_FREE_POOL_USED = f"Free analyses are used up for everyone today. Please try again tomorrow. {_SUBSCRIBE}"
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS free_ayah (
     user_id TEXT, day TEXT, surah INTEGER, ayah INTEGER, attempts INTEGER,
@@ -39,6 +41,7 @@ class UsageLimits:
     free_attempts_per_day: int
     onboarding_free_analyses: int
     free_analyses_per_ip_per_day: int
+    free_analyses_total_per_day: int
     paid_analyses_per_day: int
     timezone: str
 
@@ -140,6 +143,11 @@ class UsageLimiter:
                 limits.free_analyses_per_ip_per_day
             ):
                 return _NETWORK_LIMIT
+            # Every free analysis is counted under some IP, so their sum is the total.
+            if self._scalar("SELECT SUM(count) FROM ip_usage WHERE day=?", (day,)) >= (
+                limits.free_analyses_total_per_day
+            ):
+                return _FREE_POOL_USED
 
             undo: list[tuple[str, tuple]] = []
             if onboarding and ayah_end == ayah_start and (

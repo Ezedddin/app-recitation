@@ -85,7 +85,7 @@ export default function AnalyzingScreen() {
         <EmptyState
           icon="cloud-offline-outline"
           title="Analysis failed"
-          message={`Something went wrong while analyzing your recitation. Your recording is safe — try again.${failureDetail ? `\n\n${failureDetail}` : ''}`}
+          message={failureDetail ?? 'Something went wrong while analyzing your recitation. Please try again.'}
           actionLabel="Try again"
           onAction={() => (router.canGoBack() ? router.back() : router.replace(`/practice/${surahId}/${ayahNumber}`))}
         />

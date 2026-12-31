@@ -99,17 +99,20 @@ class RecitationFeedbackService:
     the user side by side and turns that, plus the DSP-measured pitch
     differences (pitch_guidance.py), into a score and coaching text.
 
-    Live-tested with model="gpt-audio". Two things learned only by testing
-    against a real key, not from docs: (1) that account's model list has no
-    "gpt-4o-audio-preview" — "gpt-audio" is what's available; (2)
-    `response_format: json_object` 400s on this model, and without it the
-    model sometimes opens with a conversational aside before the JSON — the
+    Live-tested with `gpt-audio`, the predecessor of `gpt-audio-1.5`, not yet
+    with 1.5 itself. Learned only by testing against a real key, not from
+    docs: `response_format: json_object` 400s, and without it the model
+    sometimes opens with a conversational aside before the JSON — the
     system prompt forbids that, and `_extract_json` pulls the {...} block
     out defensively either way.
     """
 
     def __init__(self) -> None:
-        self._client = AsyncOpenAI(api_key=settings.openai_api_key) if settings.openai_api_key else None
+        self._client = (
+            AsyncOpenAI(api_key=settings.openai_api_key, timeout=settings.openai_timeout_seconds, max_retries=1)
+            if settings.openai_api_key
+            else None
+        )
 
     async def analyze(
         self, user_wav_path: str, reference_wav_path: str, arabic_text: str, pitch_differences: list[str]

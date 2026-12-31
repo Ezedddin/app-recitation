@@ -7,6 +7,9 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 
+/** Same maximum as `max_recording_seconds` on the server. */
+export const MAX_RECORDING_SECONDS = 600;
+
 export type RecorderStatus = 'idle' | 'requestingPermission' | 'recording' | 'stopped' | 'error';
 
 export interface UseRecitationRecorderResult {
@@ -15,6 +18,8 @@ export interface UseRecitationRecorderResult {
   uri: string | null;
   errorMessage: string | null;
   permissionDenied: boolean;
+  /** The recording was stopped automatically at MAX_RECORDING_SECONDS. */
+  stoppedAtLimit: boolean;
   start: () => Promise<void>;
   stop: () => Promise<void>;
   cancel: () => Promise<void>;
@@ -35,7 +40,9 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
   const [uri, setUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [stoppedAtLimit, setStoppedAtLimit] = useState(false);
   const isMountedRef = useRef(true);
+  const limitHandledRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -78,15 +85,17 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
       setPermissionDenied(false);
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      limitHandledRef.current = false;
       recorder.record();
 
       if (!isMountedRef.current) return;
       setUri(null);
+      setStoppedAtLimit(false);
       setStatus('recording');
-    } catch (error) {
+    } catch {
       if (!isMountedRef.current) return;
       setStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Could not start recording.');
+      setErrorMessage('Could not start recording. Please try again.');
     }
   }, [recorder]);
 
@@ -106,12 +115,22 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
         setStatus('error');
         setErrorMessage('The recording could not be saved. Please try again.');
       }
-    } catch (error) {
+    } catch {
       if (!isMountedRef.current) return;
       setStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Recording failed.');
+      setErrorMessage('Recording failed. Please try again.');
     }
   }, [recorder]);
+
+  const reachedLimit = status === 'recording' && recorderState.durationMillis >= MAX_RECORDING_SECONDS * 1000;
+  useEffect(() => {
+    // The duration keeps ticking until the recorder has really stopped.
+    if (!reachedLimit || limitHandledRef.current) return;
+    limitHandledRef.current = true;
+    stop().then(() => {
+      if (isMountedRef.current) setStoppedAtLimit(true);
+    });
+  }, [reachedLimit, stop]);
 
   const cancel = useCallback(async () => {
     try {
@@ -142,6 +161,7 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
     uri,
     errorMessage,
     permissionDenied,
+    stoppedAtLimit,
     start,
     stop,
     cancel,

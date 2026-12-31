@@ -53,6 +53,7 @@ def get_usage_limiter() -> UsageLimiter | None:
             free_attempts_per_day=settings.free_attempts_per_day,
             onboarding_free_analyses=settings.onboarding_free_analyses,
             free_analyses_per_ip_per_day=settings.free_analyses_per_ip_per_day,
+            free_analyses_total_per_day=settings.free_analyses_total_per_day,
             paid_analyses_per_day=settings.paid_analyses_per_day,
             timezone=settings.usage_timezone,
         ),

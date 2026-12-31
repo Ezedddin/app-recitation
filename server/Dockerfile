@@ -21,7 +21,7 @@ RUN useradd --create-home appuser \
 USER appuser
 
 EXPOSE 8787
-# One worker: the reference-cache locks are per process. --proxy-headers lets
-# request.base_url be https:// behind the host's proxy, which matters because
-# clip URLs handed to the app are built from it.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
+# One worker: the reference-cache locks are per process. --no-proxy-headers
+# because uvicorn would believe any X-Forwarded-For a client makes up; the app
+# reads the client address itself (set CLIENT_IP_HEADER, see README.md).
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers 1 --no-proxy-headers"]

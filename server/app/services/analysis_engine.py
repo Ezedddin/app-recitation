@@ -1,13 +1,15 @@
 import asyncio
+import logging
 import tempfile
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.config import settings
 from app.models.analysis import RecitationAnalysis
 from app.models.quran import Ayah
 from app.providers.quran_audio_provider import QuranAudioProvider
-from app.services.audio_convert import concat_to_wav, convert_to_wav
+from app.services.audio_convert import AudioTooLongError, concat_to_wav, convert_to_wav
 from app.services.audio_features import extract_audio_features
 from app.services.comparison import compare_features
 from app.services.pitch_guidance import pitch_differences
@@ -17,6 +19,8 @@ from app.services.recitation_feedback_service import (
 )
 from app.services.reference_feature_service import ReferenceFeatureService, ReferenceUnavailableError
 
+logger = logging.getLogger(__name__)
+
 # The AI's judgement of the recitation itself dominates; the DSP style match
 # with the chosen reciter (pitch/rhythm/timing/melody) adds the rest.
 _AI_WEIGHT = 0.7
@@ -25,7 +29,23 @@ _STYLE_WEIGHT = 0.3
 
 class AnalysisFailedError(RuntimeError):
     """Any failure along the way — the router turns this into a proper HTTP
-    error. There is no fallback path that returns fake data instead."""
+    error. There is no fallback path that returns fake data instead. The
+    message is for the server log, not for the user."""
+
+
+class RecordingRejectedError(RuntimeError):
+    """The recording itself can't be analysed — the message is shown to the user."""
+
+
+def _max_recording_seconds(reference_seconds: float) -> float:
+    allowed = max(settings.min_recording_limit_seconds, reference_seconds * settings.max_recording_ratio)
+    return min(allowed, settings.max_recording_seconds)
+
+
+def _format_duration(seconds: float) -> str:
+    minutes, rest = divmod(int(seconds), 60)
+    parts = [f"{minutes} min"] if minutes else []
+    return " ".join(parts + [f"{rest} sec"] if rest else parts)
 
 
 class AnalysisEngine:
@@ -76,15 +96,24 @@ class AnalysisEngine:
         except ReferenceUnavailableError as error:
             raise AnalysisFailedError(str(error)) from error
 
+        if is_range and reference_features.durationSeconds > settings.max_recording_seconds:
+            raise RecordingRejectedError("These ayat are too long for one recording. Please choose fewer ayat.")
+        max_seconds = _max_recording_seconds(reference_features.durationSeconds)
+
         with tempfile.TemporaryDirectory() as tmp_dir:
             wav_path = str(Path(tmp_dir) / "user.wav")
             reference_wav_path = str(Path(tmp_dir) / "reference.wav")
             # librosa decoding/DSP is CPU-bound and synchronous — run it off
             # the event loop so one analysis doesn't stall every other request.
             try:
-                await asyncio.to_thread(convert_to_wav, recording_path, wav_path)
+                await asyncio.to_thread(convert_to_wav, recording_path, wav_path, max_seconds)
+            except AudioTooLongError as error:
+                raise RecordingRejectedError(
+                    f"Your recording is too long. For this passage it can be up to {_format_duration(max_seconds)}."
+                ) from error
             except Exception as error:  # noqa: BLE001
-                raise AnalysisFailedError(f"Could not decode the recording: {error}") from error
+                logger.warning("Could not decode a recording: %r", error)
+                raise RecordingRejectedError("We couldn't read this recording. Please record it again.") from error
 
             try:
                 await asyncio.to_thread(concat_to_wav, reference_audio, reference_wav_path)

@@ -25,6 +25,14 @@ export class ApiError extends Error {
   }
 }
 
+const OFFLINE_MESSAGE = 'No connection to the server. Check your internet connection and try again.';
+const TIMEOUT_MESSAGE = 'This is taking too long. Please try again.';
+const SERVER_ERROR_MESSAGE = 'Something went wrong on our side. Please try again later.';
+
+const READ_TIMEOUT_MS = 30_000;
+// The server gives OpenAI two tries of 80 seconds, plus upload and signal analysis.
+const ANALYSIS_TIMEOUT_MS = 200_000;
+
 function baseUrl(): string {
   return process.env.EXPO_PUBLIC_API_BASE_URL ?? DEFAULT_BASE_URL;
 }
@@ -39,35 +47,37 @@ async function toApiError(response: Response): Promise<ApiError> {
   } catch {
     // response wasn't JSON — fall through to the generic message
   }
-  return new ApiError(`Request failed with status ${response.status}`, response.status);
+  return new ApiError(SERVER_ERROR_MESSAGE, response.status);
 }
 
-export async function getJSON<T>(path: string): Promise<T> {
-  let response: Response;
+/** One request with a time limit that also covers reading the answer; every failure is an ApiError fit to show. */
+async function request<T>(
+  path: string,
+  timeoutMs: number,
+  init?: { method: string; body: FormData; headers: Record<string, string> },
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    response = await fetch(`${baseUrl()}${path}`);
+    const response = await fetch(`${baseUrl()}${path}`, { ...init, signal: controller.signal });
+    if (!response.ok) throw await toApiError(response);
+    return await response.json();
   } catch (error) {
-    throw new ApiError(error instanceof Error ? error.message : 'Network request failed');
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(controller.signal.aborted ? TIMEOUT_MESSAGE : OFFLINE_MESSAGE);
+  } finally {
+    clearTimeout(timer);
   }
-  if (!response.ok) {
-    throw await toApiError(response);
-  }
-  return response.json();
+}
+
+export function getJSON<T>(path: string): Promise<T> {
+  return request<T>(path, READ_TIMEOUT_MS);
 }
 
 export async function postForm<T>(path: string, form: FormData): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl()}${path}`, {
-      method: 'POST',
-      body: form,
-      headers: { 'X-User-Id': await getUserId() },
-    });
-  } catch (error) {
-    throw new ApiError(error instanceof Error ? error.message : 'Network request failed');
-  }
-  if (!response.ok) {
-    throw await toApiError(response);
-  }
-  return response.json();
+  return request<T>(path, ANALYSIS_TIMEOUT_MS, {
+    method: 'POST',
+    body: form,
+    headers: { 'X-User-Id': await getUserId() },
+  });
 }
