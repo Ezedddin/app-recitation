@@ -11,7 +11,7 @@ import { analysisService } from '@/services/analysis';
 import { quranService } from '@/services/quran';
 import { useAppStore } from '@/stores/useAppStore';
 import { VOICE_DISCOVERY_RECITER_ID } from '@/utils/voiceProfile';
-import type { Ayah } from '@/types';
+import type { Ayah, RecitationAnalysis } from '@/types';
 
 const SURAH_ID = '1'; // Al-Fatihah
 const DISCOVERY_AYAH_COUNT = 3;
@@ -27,19 +27,18 @@ export default function DiscoverVoiceScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const recorder = useRecitationRecorder();
-  const addVoiceDiscoveryAnalysis = useAppStore((state) => state.addVoiceDiscoveryAnalysis);
-  const clearVoiceDiscoveryAnalyses = useAppStore((state) => state.clearVoiceDiscoveryAnalyses);
+  // Only saved once every ayah is done, so an earlier starting score stays
+  // until there is a complete new one.
+  const [analyses, setAnalyses] = useState<RecitationAnalysis[]>([]);
+  const setVoiceDiscoveryAnalyses = useAppStore((state) => state.setVoiceDiscoveryAnalyses);
 
   useEffect(() => {
-    clearVoiceDiscoveryAnalyses();
     quranService
       .getAyahs(SURAH_ID)
       .then((result) =>
         setAyahs(result.slice(DISCOVERY_START_AYAH_INDEX, DISCOVERY_START_AYAH_INDEX + DISCOVERY_AYAH_COUNT)),
       )
       .catch(() => setAyahsFailed(true));
-    // Only run once, when the flow starts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const ayah = ayahs?.[currentIndex];
@@ -59,11 +58,13 @@ export default function DiscoverVoiceScreen() {
         purpose: 'onboarding',
       })
       .then((analysis) => {
-        addVoiceDiscoveryAnalysis(analysis);
+        const completed = [...analyses, analysis];
+        setAnalyses(completed);
         recorder.reset();
         if (ayahs && currentIndex + 1 < ayahs.length) {
           setCurrentIndex((i) => i + 1);
         } else {
+          setVoiceDiscoveryAnalyses(completed);
           router.replace('/onboarding/voice-results');
         }
       })

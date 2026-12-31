@@ -155,7 +155,8 @@ async def test_recording_much_longer_than_the_passage_never_reaches_openai(tmp_p
     assert feedback.call is None
 
 
-async def test_long_ayah_allows_a_longer_recording(tmp_path):
+async def test_long_ayah_allows_a_longer_recording(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.services.analysis_engine.has_voice", lambda path: True)
     long_ayah = _FEATURES.model_copy(update={"durationSeconds": 60.0})
     # 125s fits in 3 x 60s, so it gets past the limit and fails only on the fake reference file.
     with pytest.raises(AnalysisFailedError, match="reference recording"):

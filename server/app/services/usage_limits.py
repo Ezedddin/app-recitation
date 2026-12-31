@@ -180,20 +180,17 @@ class UsageLimiter:
                     if ayahs_today >= limits.free_ayahs_per_day:
                         return _FREE_AYAH_USED
                     self._db.execute("INSERT INTO free_ayah VALUES (?, ?, ?, ?, 1)", key)
-                    undo.append(("DELETE FROM free_ayah WHERE user_id=? AND day=? AND surah=? AND ayah=?", key))
                 else:
                     self._db.execute(
                         "UPDATE free_ayah SET attempts = attempts + 1 "
                         "WHERE user_id=? AND day=? AND surah=? AND ayah=?",
                         key,
                     )
-                    undo.append(
-                        (
-                            "UPDATE free_ayah SET attempts = attempts - 1 "
-                            "WHERE user_id=? AND day=? AND surah=? AND ayah=?",
-                            key,
-                        )
-                    )
+                # The ayah is only free again once no attempt on it is left:
+                # another one may have succeeded while this one failed.
+                where = "WHERE user_id=? AND day=? AND surah=? AND ayah=?"
+                undo.append((f"UPDATE free_ayah SET attempts = attempts - 1 {where}", key))
+                undo.append((f"DELETE FROM free_ayah {where} AND attempts <= 0", key))
 
             self._db.execute(
                 "INSERT INTO ip_usage VALUES (?, ?, 1) ON CONFLICT(ip, day) DO UPDATE SET count = count + 1",

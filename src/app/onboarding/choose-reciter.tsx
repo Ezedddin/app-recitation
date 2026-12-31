@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ReciterCard } from '@/components/quran';
 import { EmptyState, PrimaryButton, ScreenContainer } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
-import { useAudioPlayback } from '@/hooks/useAudioPlayback';
+import { useAsync } from '@/hooks/useAsync';
+import { useReferencePreview } from '@/hooks/useReferencePreview';
 import { quranService } from '@/services/quran';
 import { reciterService } from '@/services/reciters';
 import { useAppStore } from '@/stores/useAppStore';
@@ -18,60 +19,17 @@ const PREVIEW_AYAH_NUMBER = 1;
 
 export default function ChooseReciterScreen() {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Reciter[]>([]);
+  const { data: results, loading, error, retry } = useAsync(() => reciterService.search(query), [query]);
   const [selectedId, setSelectedId] = useState<string | null>(useAppStore.getState().selectedReciterId);
-  const [previewingId, setPreviewingId] = useState<string | null>(null);
-  const [previewSource, setPreviewSource] = useState<string | null>(null);
-  const [previewUnavailable, setPreviewUnavailable] = useState(false);
-  const preview = useAudioPlayback(previewSource);
+  const preview = useReferencePreview();
   const completeOnboarding = useAppStore((state) => state.completeOnboarding);
   const selectReciter = useAppStore((state) => state.selectReciter);
 
-  useEffect(() => {
-    if (!previewingId) return;
-    let active = true;
-    quranService.getReferenceAudio(PREVIEW_SURAH_ID, PREVIEW_AYAH_NUMBER).then((entries) => {
-      if (!active) return;
-      const url = entries.find((entry) => entry.reciterId === previewingId)?.ayahAudioUrl ?? null;
-      setPreviewUnavailable(!url);
-      if (url) {
-        setPreviewSource(url);
-      }
+  const handlePreview = (reciter: Reciter) =>
+    preview.toggle(reciter.id, async () => {
+      const entries = await quranService.getReferenceAudio(PREVIEW_SURAH_ID, PREVIEW_AYAH_NUMBER);
+      return entries.find((entry) => entry.reciterId === reciter.id)?.ayahAudioUrl ?? null;
     });
-    return () => {
-      active = false;
-    };
-  }, [previewingId]);
-
-  useEffect(() => {
-    if (previewSource) {
-      preview.replay();
-    }
-    // `preview` is a fresh object every render (its status fields change
-    // constantly while playing) — depending on the whole object here would
-    // re-fire this effect on every status tick and restart playback from 0
-    // each time. `preview.replay` is a stable function reference, so this
-    // only re-fires when the source actually changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preview.replay, previewSource]);
-
-  useEffect(() => {
-    let active = true;
-    reciterService.search(query).then((reciters) => {
-      if (active) setResults(reciters);
-    });
-    return () => {
-      active = false;
-    };
-  }, [query]);
-
-  const handlePreview = (reciter: Reciter) => {
-    if (previewingId === reciter.id && preview.isPlaying) {
-      preview.pause();
-      return;
-    }
-    setPreviewingId(reciter.id);
-  };
 
   const handleContinue = () => {
     if (!selectedId) return;
@@ -99,8 +57,12 @@ export default function ChooseReciterScreen() {
         />
       </View>
 
-      {previewUnavailable ? (
-        <Text style={styles.previewUnavailable}>No preview audio available for that reciter yet.</Text>
+      {preview.problem ? (
+        <Text style={styles.previewUnavailable}>
+          {preview.problem === 'unavailable'
+            ? 'No preview audio available for that reciter yet.'
+            : "Couldn't play this preview. Check your connection and try again."}
+        </Text>
       ) : null}
 
       <FlatList
@@ -111,14 +73,26 @@ export default function ChooseReciterScreen() {
           <ReciterCard
             reciter={item}
             selected={item.id === selectedId}
-            isPreviewPlaying={previewingId === item.id && preview.isPlaying}
+            isPreviewPlaying={preview.playingKey === item.id}
             onSelect={() => setSelectedId(item.id)}
             onPreviewPress={() => handlePreview(item)}
           />
         )}
         ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
         ListEmptyComponent={
-          <EmptyState icon="search-outline" title="No reciters found" message="Try a different name or style." />
+          loading ? (
+            <ActivityIndicator color={Colors.primary} style={styles.loading} />
+          ) : error ? (
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="Couldn't load the reciters"
+              message={error.message}
+              actionLabel="Try again"
+              onAction={retry}
+            />
+          ) : (
+            <EmptyState icon="search-outline" title="No reciters found" message="Try a different name or style." />
+          )
         }
       />
 
@@ -159,6 +133,9 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     color: Colors.goldAccent,
     marginBottom: Spacing.sm,
+  },
+  loading: {
+    marginTop: Spacing.xxl,
   },
   list: {
     paddingBottom: Spacing.md,

@@ -50,6 +50,7 @@ async def test_overall_score_blends_ai_and_style(monkeypatch):
     concatenated = []
     monkeypatch.setattr(analysis_engine, "convert_to_wav", lambda src, dst, max_seconds: None)
     monkeypatch.setattr(analysis_engine, "concat_to_wav", lambda srcs, dst: concatenated.append(srcs))
+    monkeypatch.setattr(analysis_engine, "has_voice", lambda path: True)
     monkeypatch.setattr(analysis_engine, "pitch_differences", lambda words, user, ref: ["measured hint"])
     monkeypatch.setattr(analysis_engine, "extract_audio_features", lambda path: _FEATURES)
     monkeypatch.setattr(

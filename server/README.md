@@ -70,7 +70,8 @@ Build the app against it with `EXPO_PUBLIC_API_BASE_URL=https://your-server`.
 
 Recordings may last three times as long as the reciter, with at least 2 and at
 most 10 minutes (`422` otherwise); uploads over 20 MB get `413`. Failure details
-are only in the server log, users get a readable message.
+are only in the server log, users get a readable message. Recordings without any
+voice (silence, noise) are refused with `422` before OpenAI is called.
 
 ## Prewarm popular references
 

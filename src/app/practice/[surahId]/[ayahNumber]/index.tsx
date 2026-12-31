@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { AudioPlayer, RecitationRecorderPanel } from '@/components/audio';
 import { QuranText } from '@/components/quran';
-import { BackHeader, ScreenContainer } from '@/components/ui';
+import { BackHeader, EmptyState, ScreenContainer } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
 import { useAsync } from '@/hooks/useAsync';
 import { useRecitationRecorder } from '@/hooks/useRecitationRecorder';
@@ -18,13 +18,13 @@ export default function PracticeScreen() {
   const selectedReciterId = useAppStore((state) => state.selectedReciterId);
   const attempts = useAppStore((state) => state.attempts);
 
-  const { data: surah, loading: surahLoading } = useAsync(() => quranService.getSurah(surahId), [surahId]);
-  const { data: ayah, loading: ayahLoading } = useAsync(() => quranService.getAyah(surahId, ayahNum), [surahId, ayahNum]);
-  const { data: reciter, loading: reciterLoading } = useAsync(
+  const { data: surah, loading: surahLoading, retry: retrySurah } = useAsync(() => quranService.getSurah(surahId), [surahId]);
+  const { data: ayah, loading: ayahLoading, retry: retryAyah } = useAsync(() => quranService.getAyah(surahId, ayahNum), [surahId, ayahNum]);
+  const { data: reciter, loading: reciterLoading, retry: retryReciter } = useAsync(
     () => (selectedReciterId ? reciterService.getById(selectedReciterId) : Promise.resolve(undefined)),
     [selectedReciterId],
   );
-  const { data: referenceAudio } = useAsync(
+  const { data: referenceAudio, retry: retryReferenceAudio } = useAsync(
     () => quranService.getReferenceAudio(surahId, ayahNum),
     [surahId, ayahNum],
   );
@@ -51,7 +51,18 @@ export default function PracticeScreen() {
     return (
       <ScreenContainer edges={['top', 'bottom']}>
         <BackHeader title="Practice" />
-        <Text style={styles.missing}>Couldn&apos;t load this ayah. Check your connection and try again.</Text>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Couldn't load this ayah"
+          message="Check your connection and try again."
+          actionLabel="Try again"
+          onAction={() => {
+            retrySurah();
+            retryAyah();
+            retryReciter();
+            retryReferenceAudio();
+          }}
+        />
       </ScreenContainer>
     );
   }
@@ -98,11 +109,6 @@ export default function PracticeScreen() {
 }
 
 const styles = StyleSheet.create({
-  missing: {
-    ...Typography.body,
-    color: Colors.secondaryText,
-    padding: Spacing.lg,
-  },
   loading: {
     marginTop: Spacing.xxl,
   },

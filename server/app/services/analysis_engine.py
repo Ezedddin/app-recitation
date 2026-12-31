@@ -18,6 +18,7 @@ from app.services.recitation_feedback_service import (
     RecitationFeedbackUnavailableError,
 )
 from app.services.reference_feature_service import ReferenceFeatureService, ReferenceUnavailableError
+from app.services.voice_detection import has_voice
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +115,9 @@ class AnalysisEngine:
             except Exception as error:  # noqa: BLE001
                 logger.warning("Could not decode a recording: %r", error)
                 raise RecordingRejectedError("We couldn't read this recording. Please record it again.") from error
+
+            if not await asyncio.to_thread(has_voice, wav_path):
+                raise RecordingRejectedError("We couldn't hear a voice in this recording. Please record it again.")
 
             try:
                 await asyncio.to_thread(concat_to_wav, reference_audio, reference_wav_path)

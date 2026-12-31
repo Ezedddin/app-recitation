@@ -1,28 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Card, EmptyState, ScreenContainer } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants';
+import { useAsync } from '@/hooks/useAsync';
 import { quranService } from '@/services/quran';
 import { ayahsCovered, useAppStore } from '@/stores/useAppStore';
-import type { Surah } from '@/types';
 
 export default function PracticeBrowserScreen() {
   const [query, setQuery] = useState('');
-  const [surahs, setSurahs] = useState<Surah[]>([]);
+  const { data: surahs, loading, error, retry } = useAsync(() => quranService.searchSurahs(query), [query]);
   const attempts = useAppStore((state) => state.attempts);
-
-  useEffect(() => {
-    let active = true;
-    quranService.searchSurahs(query).then((results) => {
-      if (active) setSurahs(results);
-    });
-    return () => {
-      active = false;
-    };
-  }, [query]);
 
   const attemptedAyahsBySurah = useMemo(() => {
     const map = new Map<string, Set<number>>();
@@ -56,7 +46,19 @@ export default function PracticeBrowserScreen() {
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
         ListEmptyComponent={
-          <EmptyState icon="search-outline" title="No surahs found" message="Try a different name or number." />
+          loading ? (
+            <ActivityIndicator color={Colors.primary} style={styles.loading} />
+          ) : error ? (
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="Couldn't load the surahs"
+              message={error.message}
+              actionLabel="Try again"
+              onAction={retry}
+            />
+          ) : (
+            <EmptyState icon="search-outline" title="No surahs found" message="Try a different name or number." />
+          )
         }
         renderItem={({ item }) => {
           const attemptedCount = attemptedAyahsBySurah.get(item.id)?.size ?? 0;
@@ -103,6 +105,9 @@ const styles = StyleSheet.create({
     flex: 1,
     ...Typography.body,
     color: Colors.text,
+  },
+  loading: {
+    marginTop: Spacing.xxl,
   },
   list: {
     paddingBottom: Spacing.xxl,

@@ -125,3 +125,14 @@ def test_endpoint_returns_402_and_refunds_failed_analyses(tmp_path):
         assert response.json()["detail"]["code"] == "limit_reached"
     finally:
         app.dependency_overrides.clear()
+
+
+async def test_failed_attempt_does_not_free_the_ayah_another_attempt_used(tmp_path):
+    limiter = _limiter(tmp_path)
+    first = await _reserve(limiter, ayah=2)
+    second = await _reserve(limiter, ayah=2)
+    first.release()  # fails while the second attempt succeeds
+    with pytest.raises(LimitReachedError, match="free ayah"):
+        await _reserve(limiter, ayah=3)
+    second.release()  # both failed, so nothing was used
+    await _reserve(limiter, ayah=3)

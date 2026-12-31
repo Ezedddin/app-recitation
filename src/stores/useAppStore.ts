@@ -20,8 +20,7 @@ interface AppState {
   selectReciter: (reciterId: string) => void;
   setLastPosition: (surahId: string, ayahNumber: number) => void;
   addAttempt: (attempt: PracticeAttempt) => void;
-  addVoiceDiscoveryAnalysis: (analysis: RecitationAnalysis) => void;
-  clearVoiceDiscoveryAnalyses: () => void;
+  setVoiceDiscoveryAnalyses: (analyses: RecitationAnalysis[]) => void;
   giveAiConsent: () => void;
   withdrawAiConsent: () => void;
 }
@@ -80,9 +79,7 @@ export const useAppStore = create<AppState>()(
       selectReciter: (reciterId) => set({ selectedReciterId: reciterId }),
       setLastPosition: (surahId, ayahNumber) => set({ lastSurahId: surahId, lastAyahNumber: ayahNumber }),
       addAttempt: (attempt) => set((state) => ({ attempts: [...state.attempts, attempt] })),
-      addVoiceDiscoveryAnalysis: (analysis) =>
-        set((state) => ({ voiceDiscoveryAnalyses: [...state.voiceDiscoveryAnalyses, analysis] })),
-      clearVoiceDiscoveryAnalyses: () => set({ voiceDiscoveryAnalyses: [] }),
+      setVoiceDiscoveryAnalyses: (analyses) => set({ voiceDiscoveryAnalyses: analyses }),
       giveAiConsent: () => set({ aiConsentAt: new Date().toISOString() }),
       withdrawAiConsent: () => set({ aiConsentAt: null }),
     }),

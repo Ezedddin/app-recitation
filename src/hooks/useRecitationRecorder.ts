@@ -14,6 +14,7 @@ export type RecorderStatus = 'idle' | 'requestingPermission' | 'recording' | 'st
 
 export interface UseRecitationRecorderResult {
   status: RecorderStatus;
+  /** Running time while recording, and the length of the recording once stopped. */
   durationMillis: number;
   uri: string | null;
   errorMessage: string | null;
@@ -40,6 +41,7 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
   const [uri, setUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [recordedMillis, setRecordedMillis] = useState(0);
   const [stoppedAtLimit, setStoppedAtLimit] = useState(false);
   const isMountedRef = useRef(true);
   const limitHandledRef = useRef(false);
@@ -101,6 +103,8 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
 
   const stop = useCallback(async () => {
     try {
+      // Stopping resets the recorder's clock, so read it first.
+      const recorded = recorder.getStatus().durationMillis;
       await recorder.stop();
       // The session stays configured for recording until this runs — the
       // review player's `useAudioPlayer` can otherwise fail to load the
@@ -110,6 +114,7 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
       if (!isMountedRef.current) return;
       if (recorder.uri) {
         setUri(recorder.uri);
+        setRecordedMillis(recorded);
         setStatus('stopped');
       } else {
         setStatus('error');
@@ -157,7 +162,7 @@ export function useRecitationRecorder(): UseRecitationRecorderResult {
 
   return {
     status,
-    durationMillis: recorderState.durationMillis ?? 0,
+    durationMillis: status === 'stopped' ? recordedMillis : (recorderState.durationMillis ?? 0),
     uri,
     errorMessage,
     permissionDenied,

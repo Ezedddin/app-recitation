@@ -36,7 +36,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone so you can record your recitation and receive coaching feedback."
+          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone so you can record your recitation and receive coaching feedback.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       "expo-secure-store"
