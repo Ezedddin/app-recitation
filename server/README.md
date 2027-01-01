@@ -82,6 +82,7 @@ python scripts/prewarm_references.py --reciter 9 --surah 1
 ## Tests
 
 ```bash
+pip install -r requirements-dev.txt
 PYTHONPATH=. pytest tests/ -v                        # offline, fast — proves the caching/locking behavior
 PYTHONPATH=. python tests/manual_reference_check.py   # hits real UmmahAPI + real DSP, not part of the suite
 ```

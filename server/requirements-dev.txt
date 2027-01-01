@@ -1,0 +1,4 @@
+# Everything the server needs, plus the test tools (not in the Docker image).
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0

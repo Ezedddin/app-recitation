@@ -1,0 +1,31 @@
+# Separate from CI: a newly published leak should be noticed, but not block
+# unrelated work. GitHub only runs the schedule on the default branch.
+name: Known vulnerabilities
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Expo's own build tools have open "high" reports without a fix.
+      - run: npm audit --omit=dev --audit-level=critical
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install pip-audit
+      - run: pip-audit -r server/requirements-dev.txt
